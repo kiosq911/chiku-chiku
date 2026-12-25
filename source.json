@@ -4,6 +4,39 @@
   "sourceURL": "https://raw.githubusercontent.com/kiosq911/chiku-chiku/main/source.json",
   "subtitle": "サボテンのロジックパズル",
   "website": "https://github.com/kiosq911/chiku-chiku",
-  "apps": [],
+  "apps": [
+    {
+      "name": "Chiku Chiku",
+      "bundleIdentifier": "com.kiosq911.chikuchiku",
+      "developerName": "kiosq911",
+      "subtitle": "サボテンのロジックパズル",
+      "localizedDescription": "どの行・列・色にも、決まった数のサボテン。隣どうしはチクッ！ 理詰めだけで解けるパズルです。開発中の版です。",
+      "iconURL": "https://raw.githubusercontent.com/kiosq911/chiku-chiku/main/icon.png",
+      "tintColor": "3F8F5C",
+      "category": "games",
+      "versions": [
+        {
+          "version": "0.1.2",
+          "buildVersion": "1",
+          "date": "2026-12-25T12:18:17.786Z",
+          "localizedDescription": "\n### Added\n- 大きい盤の「拡大」ボタンと、1本指で盤を動かす「動かす」\n- 効果音（設定で切れる）\n- 難しさごとのクリア数、ステージ一覧のページ分け\n- ブラウザ版の公開（GitHub Pages）\n\n### Changed\n- 1色だけ極端に大きい区画が出ないように、全ステージを作り直した\n- ステージの持ち方を境目だけにして、データの大きさを約6分の1にした\n\n### Fixed\n- 見た目の指定（CSS）が丸ごと効かなくなる不具合\n- クリアした瞬間に配置がずれて、「最初から」を押したことになる不具合\n- 拡大すると盤が下に伸びて、戻るボタンに被る不具合",
+          "downloadURL": "https://github.com/kiosq911/chiku-chiku/releases/download/v0.1.2/chiku-chiku-v0.1.2.ipa",
+          "size": 1038329,
+          "minOSVersion": "16.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      },
+      "permissions": [],
+      "screenshotURLs": [],
+      "version": "0.1.2",
+      "versionDate": "2026-12-25T12:18:17.786Z",
+      "versionDescription": "\n### Added\n- 大きい盤の「拡大」ボタンと、1本指で盤を動かす「動かす」\n- 効果音（設定で切れる）\n- 難しさごとのクリア数、ステージ一覧のページ分け\n- ブラウザ版の公開（GitHub Pages）\n\n### Changed\n- 1色だけ極端に大きい区画が出ないように、全ステージを作り直した\n- ステージの持ち方を境目だけにして、データの大きさを約6分の1にした\n\n### Fixed\n- 見た目の指定（CSS）が丸ごと効かなくなる不具合\n- クリアした瞬間に配置がずれて、「最初から」を押したことになる不具合\n- 拡大すると盤が下に伸びて、戻るボタンに被る不具合",
+      "downloadURL": "https://github.com/kiosq911/chiku-chiku/releases/download/v0.1.2/chiku-chiku-v0.1.2.ipa",
+      "size": 1038329
+    }
+  ],
   "news": []
 }
