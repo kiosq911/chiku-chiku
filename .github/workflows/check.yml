@@ -1,0 +1,83 @@
+# Created: 2026-12-26
+# Updated: 2026-12-26 00:56
+# 仮想の実機（iPhone・Android）にアプリ本体を入れて、自動で触って確かめる。配布はしない
+# 使い方: gh workflow run check.yml -R kiosq911/chiku-chiku -f ref=feature/xxx
+name: check
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'chiku-chiku-dev のタグかブランチ'
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  VITE_SELFCHECK: '1'
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: kiosq911/chiku-chiku-dev, ref: '${{ inputs.ref }}', ssh-key: '${{ secrets.DEV_REPO_KEY }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci && npm run build && npx cap sync ios
+      - name: 操作の道具と仮想の iPhone を用意する
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          ID=$(xcrun simctl list devices available -j | node -e "const d=JSON.parse(require('fs').readFileSync(0)).devices;const a=Object.entries(d).filter(([k])=>k.includes('iOS')).sort().flatMap(([,v])=>v).filter(x=>/^iPhone \d+( Pro)?$/.test(x.name));console.error(a.at(-1).name);console.log(a.at(-1).udid)")
+          echo "SIM=$ID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$ID"
+      - name: シミュレーター用にビルドして入れる
+        working-directory: ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination "id=$SIM" \
+            -derivedDataPath build_output CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build > "$RUNNER_TEMP/x.log" 2>&1 || { tail -n 60 "$RUNNER_TEMP/x.log"; exit 1; }
+          xcrun simctl bootstatus "$SIM"
+          xcrun simctl install "$SIM" build_output/Build/Products/Debug-iphonesimulator/App.app
+      - name: 触って確かめる
+        env: { MAESTRO_CLI_NO_ANALYTICS: '1', MAESTRO_DRIVER_STARTUP_TIMEOUT: '180000' }
+        run: |
+          xcrun simctl launch --console-pty "$SIM" com.kiosq911.chikuchiku -AppleLanguages "(ja)" -AppleLocale ja_JP > "$RUNNER_TEMP/app.log" 2>&1 &
+          node scripts/device-check.mjs ios "$RUNNER_TEMP/app.log"
+      - if: always()
+        run: mkdir -p check; tail -c 300000 "$RUNNER_TEMP/app.log" > check/app.log || true; xcrun simctl io booted screenshot check/last.png || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: check-ios, path: check, retention-days: 3 }
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: kiosq911/chiku-chiku-dev, ref: '${{ inputs.ref }}', ssh-key: '${{ secrets.DEV_REPO_KEY }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci && npm run build && npx cap sync android
+      - run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon -q
+        working-directory: android
+      - name: 仮想の端末を速く動かせるようにする
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          script: bash scripts/device-check-android.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: check-android, path: check, retention-days: 3 }
