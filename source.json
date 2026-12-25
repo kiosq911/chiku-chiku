@@ -16,6 +16,15 @@
       "category": "games",
       "versions": [
         {
+          "version": "0.1.4",
+          "buildVersion": "1",
+          "date": "2026-12-25T14:56:08.751Z",
+          "localizedDescription": "\n### Added\n- ライフ（1ステージに3つ）とゲームオーバー。まちがった所に置くと1つ減り、そのマスは赤いバツになる\n- クリアの星（1〜3）と、連続クリアの記録\n- 実際に盤を触って覚えるチュートリアル（文字だけの説明と入れ替え）\n- 初めて2つずつの盤・大きい盤を開いたときの案内\n\n### Changed\n- タップはバツ（もう1回で消す）、長押しはサボテン、に分けた。押しすぎるか指をずらすと何も起きない\n- 置けたサボテンは、タップでは消えないようにした",
+          "downloadURL": "https://github.com/kiosq911/chiku-chiku/releases/download/v0.1.4/chiku-chiku-v0.1.4.ipa",
+          "size": 1259014,
+          "minOSVersion": "16.0"
+        },
+        {
           "version": "0.1.3",
           "buildVersion": "1",
           "date": "2026-12-25T13:39:41.239Z",
@@ -40,11 +49,11 @@
       },
       "permissions": [],
       "screenshotURLs": [],
-      "version": "0.1.3",
-      "versionDate": "2026-12-25T13:39:41.239Z",
-      "versionDescription": "\n### Added\n- ステージ601〜6000（全部で6000ステージ）\n\n### Changed\n- 全ステージの検査を手分けして回す形にした（1問も省かない）",
-      "downloadURL": "https://github.com/kiosq911/chiku-chiku/releases/download/v0.1.3/chiku-chiku-v0.1.3.ipa",
-      "size": 1254980
+      "version": "0.1.4",
+      "versionDate": "2026-12-25T14:56:08.751Z",
+      "versionDescription": "\n### Added\n- ライフ（1ステージに3つ）とゲームオーバー。まちがった所に置くと1つ減り、そのマスは赤いバツになる\n- クリアの星（1〜3）と、連続クリアの記録\n- 実際に盤を触って覚えるチュートリアル（文字だけの説明と入れ替え）\n- 初めて2つずつの盤・大きい盤を開いたときの案内\n\n### Changed\n- タップはバツ（もう1回で消す）、長押しはサボテン、に分けた。押しすぎるか指をずらすと何も起きない\n- 置けたサボテンは、タップでは消えないようにした",
+      "downloadURL": "https://github.com/kiosq911/chiku-chiku/releases/download/v0.1.4/chiku-chiku-v0.1.4.ipa",
+      "size": 1259014
     }
   ],
   "news": []
