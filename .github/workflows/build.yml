@@ -1,5 +1,5 @@
 # Created: 2026-12-25
-# Updated: 2026-12-25 21:50
+# Updated: 2026-12-25 20:27
 # Chiku Chiku の配布用ビルド
 # 非公開の chiku-chiku-dev を取り、iOS（署名なし IPA）と Android（APK）を作ってリリースに置く
 # 版を出す: gh workflow run build.yml -R kiosq911/chiku-chiku -f ref=v0.1.1
@@ -87,6 +87,9 @@ jobs:
           APK=app/build/outputs/apk/release/app-release.apk
           "$(ls -d "$ANDROID_HOME"/build-tools/* | tail -n 1)/apksigner" verify --print-certs "$APK"
           cp "$APK" ../chiku-chiku.apk
+      - name: ブラウザ版（リリースのときに GitHub Pages へ出す）
+        uses: actions/upload-artifact@v4
+        with: { name: web, path: dist, retention-days: 7, if-no-files-found: error }
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: chiku-chiku.apk, retention-days: 7, if-no-files-found: error }
 
@@ -107,7 +110,9 @@ jobs:
           sparse-checkout: CHANGELOG.md
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
-        with: { path: dist, merge-multiple: true }
+        with: { pattern: '?p?', path: dist, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { pattern: web, path: web, merge-multiple: true }
       - name: リリースを作り、source.json に足す
         env:
           GH_TOKEN: ${{ github.token }}
@@ -125,3 +130,18 @@ jobs:
           git add source.json
           git commit -m "source.json に $TAG を追加"
           git push
+      - name: ブラウザ版を GitHub Pages に出す
+        env:
+          TAG: ${{ inputs.ref }}
+        run: |
+          git fetch origin gh-pages
+          git worktree add ../pages gh-pages
+          find ../pages -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -R web/. ../pages/
+          touch ../pages/.nojekyll
+          cd ../pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "ブラウザ版 $TAG"
+          git push origin gh-pages
