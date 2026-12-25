@@ -1,0 +1,127 @@
+# Created: 2026-12-25
+# Updated: 2026-12-25 21:50
+# Chiku Chiku の配布用ビルド
+# 非公開の chiku-chiku-dev を取り、iOS（署名なし IPA）と Android（APK）を作ってリリースに置く
+# 版を出す: gh workflow run build.yml -R kiosq911/chiku-chiku -f ref=v0.1.1
+# 試すだけ: gh workflow run build.yml -R kiosq911/chiku-chiku -f ref=feature/xxx（タグ以外ならリリースしない）
+name: build
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'chiku-chiku-dev のタグ（例: v0.1.1）かブランチ'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ inputs.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: kiosq911/chiku-chiku-dev
+          ref: ${{ inputs.ref }}
+          ssh-key: ${{ secrets.DEV_REPO_KEY }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync ios
+      - name: 署名なしでビルドする（数独と同じ形）
+        working-directory: ios/App
+        run: |
+          VERSION=$(node -p "require('../../package.json').version")
+          if ! xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build_output \
+            MARKETING_VERSION="$VERSION" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CODE_SIGN_ENTITLEMENTS="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES COMPILER_INDEX_STORE_ENABLE=NO build > "$RUNNER_TEMP/xcodebuild.log" 2>&1; then
+            grep -n -E "error:|fatal" "$RUNNER_TEMP/xcodebuild.log" | head -n 60 || true
+            tail -n 60 "$RUNNER_TEMP/xcodebuild.log"
+            exit 1
+          fi
+      - name: IPA に包む（SideStore が署名する）
+        run: |
+          mkdir -p out/Payload
+          cp -R ios/App/build_output/Build/Products/Release-iphoneos/App.app out/Payload/
+          test -f out/Payload/App.app/public/index.html
+          (cd out && zip -qry chiku-chiku.ipa Payload)
+          ls -l out/chiku-chiku.ipa
+      - uses: actions/upload-artifact@v4
+        with: { name: ipa, path: out/chiku-chiku.ipa, retention-days: 7, if-no-files-found: error }
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: kiosq911/chiku-chiku-dev
+          ref: ${{ inputs.ref }}
+          ssh-key: ${{ secrets.DEV_REPO_KEY }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+      - name: APK を作る（いつも同じ鍵で署名）
+        working-directory: android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEYSTORE_FILE: ${{ runner.temp }}/release.p12
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon -q
+          APK=app/build/outputs/apk/release/app-release.apk
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | tail -n 1)/apksigner" verify --print-certs "$APK"
+          cp "$APK" ../chiku-chiku.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: chiku-chiku.apk, retention-days: 7, if-no-files-found: error }
+
+  release:
+    if: startsWith(inputs.ref, 'v')
+    needs: [ios, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: kiosq911/chiku-chiku-dev
+          ref: ${{ inputs.ref }}
+          ssh-key: ${{ secrets.DEV_REPO_KEY }}
+          path: app
+          sparse-checkout: CHANGELOG.md
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - name: リリースを作り、source.json に足す
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.ref }}
+        run: |
+          mv dist/chiku-chiku.ipa "dist/chiku-chiku-$TAG.ipa"
+          mv dist/chiku-chiku.apk "dist/chiku-chiku-$TAG.apk"
+          awk -v tag="## [$TAG]" 'index($0, tag)==1 {on=1; next} /^## \[/ {if (on) exit} on' app/CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "$TAG" > notes.md
+          gh release create "$TAG" "dist/chiku-chiku-$TAG.ipa" "dist/chiku-chiku-$TAG.apk" --title "Chiku Chiku $TAG" --notes-file notes.md --latest
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/chiku-chiku-$TAG.ipa"
+          node scripts/update-source.mjs "$TAG" "dist/chiku-chiku-$TAG.ipa" "$URL" "$(cat notes.md)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add source.json
+          git commit -m "source.json に $TAG を追加"
+          git push
