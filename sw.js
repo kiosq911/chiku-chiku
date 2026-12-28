@@ -1,1 +1,14 @@
-if(!self.define){let e,s={};const i=(i,n)=>(i=new URL(i+".js",n).href,s[i]||new Promise(s=>{if("document"in self){const e=document.createElement("script");e.src=i,e.onload=s,document.head.appendChild(e)}else e=i,importScripts(i),s()}).then(()=>{let e=s[i];if(!e)throw new Error(`Module ${i} didn’t register its module`);return e}));self.define=(n,r)=>{const l=e||("document"in self?document.currentScript.src:"")||location.href;if(s[l])return;let t={};const u=e=>i(e,l),o={module:{uri:l},exports:t,require:u};s[l]=Promise.all(n.map(e=>o[e]||u(e))).then(e=>(r(...e),t))}}define(["./workbox-9c191d2f"],function(e){"use strict";self.skipWaiting(),e.clientsClaim(),e.precacheAndRoute([{url:"registerSW.js",revision:"402b66900e731ca748771b6fc5e7a068"},{url:"index.html",revision:"6861580d23e6ce481f0b31cb2cd0b54b"},{url:"assets/web-GZfcUxXJ.js",revision:null},{url:"assets/web-DJAIB0uO.js",revision:null},{url:"assets/web-B_GiVWNa.js",revision:null},{url:"assets/web-Bu_2OCj-.js",revision:null},{url:"assets/title-BoVpmD6w.mp3",revision:null},{url:"assets/over-BkBX225z.mp3",revision:null},{url:"assets/index-Ch1iPbst.css",revision:null},{url:"assets/index-BVuSzFxi.js",revision:null},{url:"assets/game3-D4LBpaiJ.mp3",revision:null},{url:"assets/game2-BxfPMkiR.mp3",revision:null},{url:"assets/game1-C3ibSoNQ.mp3",revision:null},{url:"assets/clear-D4j-1i16.mp3",revision:null},{url:"icon-192.png",revision:"f7f63ebfde91656f11513499a19be6bc"},{url:"icon-512.png",revision:"e81ecd6c9ff87302423c9bf0cb9d9da7"},{url:"manifest.webmanifest",revision:"d15c9816f99c7e355c80a722244ecfec"}],{}),e.cleanupOutdatedCaches(),e.registerRoute(new e.NavigationRoute(e.createHandlerBoundToURL("index.html")))});
+// 前のアドレスに残った、オフライン用の古い画面を片付けて、引っ越しの案内を出す。
+// 同じ kiosq911.github.io のほかのページの保存には触らない（このアプリの分だけ消す）。
+// Created: 2026-12-28
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    for (const name of await caches.keys()) {
+      if (name.includes(self.registration.scope)) await caches.delete(name);
+    }
+    const pages = await self.clients.matchAll({ type: 'window' });
+    await self.registration.unregister();
+    for (const page of pages) page.navigate(page.url).catch(() => undefined);
+  })());
+});

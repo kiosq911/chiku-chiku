@@ -1,16 +1,70 @@
 <!doctype html>
+<!--
+  前のアドレス（GitHub Pages）に置く、引っ越しの案内。記録を引き継ぎコードにして新しいアドレスへ渡す。
+  この端末の記録は消さない。コードの形は src/app/transfer.ts と揃える。
+  Created: 2026-12-28
+-->
 <html lang="ja">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#fbf3e4" />
-    <link rel="icon" type="image/png" href="./icon-192.png" />
-    <link rel="apple-touch-icon" href="./icon-192.png" />
-    <title>Chiku Chiku</title>
-    <script type="module" crossorigin src="./assets/index-BVuSzFxi.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-Ch1iPbst.css">
-  <link rel="manifest" href="./manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="./registerSW.js"></script></head>
-  <body>
-    <div id="root"></div>
-  </body>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fbf3e4">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <title>Chiku Chiku</title>
+  <style>
+    body { margin: 0; padding: calc(24px + env(safe-area-inset-top)) 20px 32px; background: #fbf3e4; color: #4a3f2f; font: 16px/1.7 system-ui, sans-serif; text-align: center; }
+    main { max-width: 420px; margin: 0 auto; }
+    a, button { display: block; box-sizing: border-box; width: 100%; margin: 14px 0; padding: 14px; border: 0; border-radius: 14px; background: #4f8a4c; color: #fff; font: bold 16px system-ui, sans-serif; text-decoration: none; }
+    h1 { font-size: 22px; }
+    ol { text-align: left; padding-left: 1.4em; }
+    textarea { width: 100%; box-sizing: border-box; height: 72px; font-size: 16px; }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Chiku Chiku は引っ越しました</h1>
+  <p>Chiku Chiku has moved to <b>chiku.shotpick.net</b></p>
+  <a id="go" href="https://chiku.shotpick.net/">記録を持って移る / Move</a>
+  <section id="home" hidden>
+    <p><b>ホーム画面のアイコンから開いた人へ</b><br>iPhone では、この方法で記録を移します。</p>
+    <ol>
+      <li>下の「引き継ぎコードをコピー」を押す</li>
+      <li>Safari で <b>chiku.shotpick.net</b> を開き、ホーム画面に追加する</li>
+      <li>新しいアイコンから開き、「設定」→「記録の引き継ぎ」に貼って「取り込む」</li>
+    </ol>
+    <button id="copy" type="button">引き継ぎコードをコピー / Copy code</button>
+    <textarea id="code" readonly aria-label="引き継ぎコード"></textarea>
+  </section>
+</main>
+<script>
+(async () => {
+  const NEW = 'https://chiku.shotpick.net/';
+  const saved = localStorage.getItem('CapacitorStorage.chiku-chiku');
+  const toText = (bytes) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  let code = '';
+  if (saved) {
+    if (typeof CompressionStream === 'undefined') code = 'CC0.' + toText(new TextEncoder().encode(saved));
+    else {
+      const packed = new Blob([saved]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+      code = 'CC1.' + toText(new Uint8Array(await new Response(packed).arrayBuffer()));
+    }
+  }
+  const to = code ? NEW + '#move=' + code : NEW;
+  document.getElementById('go').href = to;
+  const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  if (!standalone) { location.replace(to); return; }
+  if (!code) return;
+  document.getElementById('home').hidden = false;
+  document.getElementById('go').hidden = true; // ホーム画面のアイコンからこのボタンで移ると、記録が新しいアイコンに届かない
+  const box = document.getElementById('code');
+  box.value = code;
+  const copy = document.getElementById('copy');
+  copy.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(code); copy.textContent = 'コピーしました / Copied'; }
+    catch { box.focus(); box.select(); copy.textContent = '下の文字を長押しでコピー'; }
+  });
+})();
+</script>
+</body>
 </html>
